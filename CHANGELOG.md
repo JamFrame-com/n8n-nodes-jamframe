@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.5 (unreleased)
+## 0.1.5 (1 Dec 2026)
 
 - **Render Template** makes WebM videos and animated GIFs as well as MP4. WebM has sound and smaller files for the web (up to 120 seconds); a GIF loops, has no sound and can be up to 30 seconds long.
 - New video options for MP4, WebM and GIF: **Frame Rate** (`frameRate`), **Length** (`length`), **From** and **To** (`from`, `to`: render only part of the video) and **Split Pages** (`splitPages`: one video per page, with each one's length in `durations`). **Quality** now works for videos too (for a GIF it sets the number of colours), and **Subtitles File** works with WebM.
