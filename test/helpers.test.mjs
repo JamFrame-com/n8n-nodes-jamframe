@@ -175,6 +175,18 @@ test('base URL, sizes, accounts, events and file names', () => {
 	assert.equal(h.fileNameFromUrl('https://cdn.x/noext', 'fallback'), 'fallback');
 	assert.equal(h.mimeTypeFor('a.jpg'), 'image/jpeg');
 	assert.equal(h.mimeTypeFor('a.mp4'), 'video/mp4');
+	assert.equal(h.mimeTypeFor('Spring-promo.webm'), 'video/webm');
+	assert.equal(h.mimeTypeFor('a-p1.gif'), 'image/gif');
+});
+
+test('video formats and render job statuses', () => {
+	for (const format of ['mp4', 'webm', 'gif']) assert.equal(h.isVideoFormat(format), true, format);
+	for (const format of ['png', 'jpeg', 'webp', 'pdf', '', undefined]) assert.equal(h.isVideoFormat(format), false, String(format));
+	assert.equal(h.isRenderJobRunning('queued'), true);
+	assert.equal(h.isRenderJobRunning('running'), true);
+	for (const status of ['succeeded', 'failed', 'canceled', 'paused', '', undefined, null]) {
+		assert.equal(h.isRenderJobRunning(status), false, String(status));
+	}
 });
 
 test('render log items, finished workflow runs and analytics days', () => {

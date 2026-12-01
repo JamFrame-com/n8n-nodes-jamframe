@@ -1,10 +1,10 @@
 # n8n-nodes-jamframe
 
 An [n8n](https://n8n.io) community node package for JamFrame: render images,
-carousels, PDFs and MP4 videos from your templates, post them to connected
-social accounts, run your JamFrame workflows, design templates and edit media
-with AI, and start n8n workflows when a render job ends, a post goes out, a
-template changes or a workflow run ends.
+carousels, PDFs and videos (MP4, WebM, GIF) from your templates, post them to
+connected social accounts, run your JamFrame workflows, design templates and
+edit media with AI, and start n8n workflows when a render job ends, a post
+goes out, a template changes or a workflow run ends.
 
 Website: [jamframe.com](https://jamframe.com) · Setup guide: [jamframe.com/docs/integrations/n8n](https://jamframe.com/docs/integrations/n8n/)
 
@@ -68,8 +68,11 @@ video, only when the render succeeds.
 - **Additional Modifications**: any other key, sent as it is and winning over
   the fields above: `page2@title` (one page of a carousel), `title.color`,
   `title.fontSize`, `badge.hidden`, `audio.volume`, `subtitles.style.position`…
-- **Format**: PNG, JPEG, WebP (one file per page), PDF (one file), MP4 video
-  (one file; each page a scene; always a render job).
+- **Format**: PNG, JPEG, WebP (one file per page), PDF (one file), or a video:
+  MP4, WebM (smaller files for the web, up to 120 seconds) or Animated GIF
+  (loops, no sound, up to 30 seconds, big files). A video is one file with
+  each page as a scene (one file per page with Split Pages), and always runs
+  as a render job.
 - **Resize** (Smart Resize): **One Size** takes a size saved on the template,
   a size name (`story`, `square`, `portrait`, `landscape`, `widescreen`,
   `thumbnail`, `pin`, `original`, or a preset such as `instagram-story`) or
@@ -78,20 +81,29 @@ video, only when the render succeeds.
   size).
 - **Run as Job**: queue the render (`"async": true`) and get a job ID at once.
 - **Wait for Completion** (default on): when the API answers with a job (a job
-  render, or an MP4 still rendering after 90 seconds), poll
-  `GET /v1/render-jobs/{id}` after 1 s, then every ×1.5 up to 5 s, until it
-  ends; give up after **Timeout** (600 s by default; the job keeps running).
-  Off: output `{ jobId, status }`.
-- **Options**: Pages (`1, 3-4`), Scale (1–3×), Quality (JPEG/WebP), Subtitles
-  File (MP4: also store an `.srt`/`.vtt`), Webhook URL (jobs: the API POSTs
+  render, or a video still rendering after 90 seconds), poll
+  `GET /v1/render-jobs/{id}` after 1 s, then every ×1.5 up to 5 s, while it is
+  `queued` or `running`; give up after **Timeout** (600 s by default; the job
+  keeps running). Off: output `{ jobId, status }`.
+- **Options**: Pages (`1, 3-4`), Scale (1–3×), Quality (1–100: JPEG, WebP and
+  videos; the number of colours for a GIF), **File Name** (`response.name`: the
+  links end in it and downloads keep it, e.g. `Jane Doe certificate` gives
+  `Jane-Doe-certificate.pdf`; several files get `-p2`, `-p3`…), Subtitles File
+  (MP4 and WebM: also store an `.srt`/`.vtt`), Webhook URL (jobs: the API POSTs
   `{ event, job }` there when the job ends), Timeout, **Download Files** (each
   file as binary data `data`, `data_1`, …).
+- **Video options** (MP4, WebM and GIF only): Frame Rate (`frameRate`, 1–30;
+  30 by default, 15 for a GIF), Length (`length`, 1–180 seconds: the pages are
+  stretched or shortened to fit), From and To (`from`, `to`: render only that
+  part of the video, in seconds), Split Pages (`splitPages`: one video per page;
+  not with From, To or Subtitles File). Credits follow the video's length.
 
 Output: the API's render result (`content`, `format`, `pages`, `credits`,
-`renderId`, `responseTime`, `duration` and `subtitles` for MP4) plus `url`
-(the first file), `urls` (every file; with several sizes, every size's files in
-order), `warnings` (e.g. modification keys that matched nothing) and `jobId`
-when it ran as a job.
+`renderId`, `responseTime`; for videos `duration`, `durations` with Split
+Pages, and `subtitles`; `name` with File Name) plus `url` (the first file),
+`urls` (every file; with several sizes, every size's files in order),
+`warnings` (e.g. modification keys that matched nothing) and `jobId` when it
+ran as a job.
 
 ### Render → Get / Get Many
 
@@ -108,9 +120,12 @@ also download the files as binary data. Free.
 ### Render Job → Get / Wait
 
 `GET /v1/render-jobs/{id}`: status (`queued`, `running`, `succeeded`,
-`failed`), `progress`, and the files (`url`, `urls`, `result`) once it
-succeeded. **Wait** polls as above; a failed job fails the node with the job's
-error (no credits are charged for it).
+`failed`, `canceled`), `progress`, and the files (`url`, `urls`, `result`) once
+it succeeded. **Wait** polls as above while the job is `queued` or `running`;
+only `succeeded` outputs the job. A failed job fails the node with the job's
+error (no credits are charged for it), a canceled one with "The render job
+was canceled. No credits were charged.", and any other status stops the wait
+with an error that names it, so a new status can't keep the node waiting.
 
 ### Template → Get / Get Many
 

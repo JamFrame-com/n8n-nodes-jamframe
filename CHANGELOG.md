@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5 (unreleased)
+
+- **Render Template** makes WebM videos and animated GIFs as well as MP4. WebM has sound and smaller files for the web (up to 120 seconds); a GIF loops, has no sound and can be up to 30 seconds long.
+- New video options for MP4, WebM and GIF: **Frame Rate** (`frameRate`), **Length** (`length`), **From** and **To** (`from`, `to`: render only part of the video) and **Split Pages** (`splitPages`: one video per page, with each one's length in `durations`). **Quality** now works for videos too (for a GIF it sets the number of colours), and **Subtitles File** works with WebM.
+- New **File Name** option (`response.name`), for every format: the links end in the name and downloaded files keep it. The output's `name` is the cleaned name.
+- Downloaded WebM and GIF files get the right file type.
+- **Render Job → Wait** and **Wait for Completion** keep waiting only while a job is `queued` or `running`, and only `succeeded` counts as done. A canceled job stops with "The render job was canceled. No credits were charged.", and a status the node doesn't know stops with an error that names it, instead of waiting until the timeout.
+
 ## 0.1.4 (27 Nov 2026)
 
 - **Render → Get** and the README say files are kept as the organization's Data retention setting says (90 days by default; they said 8 days). The README also names `filesExpireAt` and `filesDeleted` in the render log.

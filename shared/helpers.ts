@@ -187,6 +187,22 @@ export function matchesFilter(name: string, filter: string | undefined): boolean
 	return name.toLowerCase().includes(filter.trim().toLowerCase());
 }
 
+/** The video formats: one file of every page (or one per page with Split Pages), always rendered as a job. */
+export const VIDEO_FORMATS: readonly string[] = ['mp4', 'webm', 'gif'];
+
+export function isVideoFormat(format: unknown): boolean {
+	return typeof format === 'string' && VIDEO_FORMATS.includes(format);
+}
+
+/**
+ * A render job is still going only while it is `queued` or `running`. Any
+ * other status ends the wait: `succeeded`, `failed`, `canceled`, or one this
+ * version doesn't know yet (so a new status can't make the node wait forever).
+ */
+export function isRenderJobRunning(status: unknown): boolean {
+	return status === 'queued' || status === 'running';
+}
+
 /** Render job polling: 1 s, then ×1.5 each time, at most 5 s. */
 export function nextPollDelay(previousMs: number | undefined): number {
 	if (!previousMs) return 1000;
@@ -364,7 +380,7 @@ export const WEBHOOK_EVENTS: ReadonlyArray<{ value: string; name: string; descri
 	{
 		value: 'render.completed',
 		name: 'Render Completed',
-		description: 'A render job (an MP4, or a render sent as a job) succeeded',
+		description: 'A render job (a video, or a render sent as a job) succeeded',
 	},
 	{
 		value: 'render.failed',
@@ -455,10 +471,14 @@ export function mimeTypeFor(fileName: string): string {
 			return 'image/jpeg';
 		case 'webp':
 			return 'image/webp';
+		case 'gif':
+			return 'image/gif';
 		case 'pdf':
 			return 'application/pdf';
 		case 'mp4':
 			return 'video/mp4';
+		case 'webm':
+			return 'video/webm';
 		case 'srt':
 			return 'application/x-subrip';
 		case 'vtt':

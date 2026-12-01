@@ -14,10 +14,11 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
-import { CREDENTIAL_NAME } from './brand';
+import { BRAND, CREDENTIAL_NAME } from './brand';
 import {
 	errorEnvelope,
 	isFinishedRun,
+	isRenderJobRunning,
 	nextPollDelay,
 	normalizeBaseUrl,
 	retryAfterMs,
@@ -141,7 +142,11 @@ export async function apiRequestAllItems(
 /** A render job, as `GET /render-jobs/{id}` answers it. */
 export interface RenderJob extends IDataObject {
 	id: string;
-	status: 'queued' | 'running' | 'succeeded' | 'failed';
+	/**
+	 * `queued` or `running` while it goes on; then `succeeded`, `failed` or
+	 * `canceled`. A string, as the API may add statuses later.
+	 */
+	status: string;
 	progress: number;
 	result: IDataObject | null;
 	error: IDataObject | null;
@@ -180,8 +185,10 @@ async function pollUntilDone<T>(
 }
 
 /**
- * Poll a render job until it succeeds (returns it) or fails (throws with the
- * job's error); gives up after `timeoutSeconds` (the job keeps running on the server).
+ * Poll a render job while it is `queued` or `running`. Returns it when it
+ * succeeded; throws when it failed (with the job's error), was canceled, or
+ * has a status this node doesn't know. Gives up after `timeoutSeconds` (the
+ * job keeps running on the server).
  */
 export async function waitForRenderJob(
 	this: IExecuteFunctions,
@@ -196,7 +203,7 @@ export async function waitForRenderJob(
 					itemIndex,
 				})) as unknown as { job: RenderJob }
 			).job,
-		isDone: (current: RenderJob) => current.status === 'succeeded' || current.status === 'failed',
+		isDone: (current: RenderJob) => !isRenderJobRunning(current.status),
 		timeoutSeconds,
 		itemIndex,
 		stillRunning: {
@@ -205,6 +212,7 @@ export async function waitForRenderJob(
 				'The job keeps running on the server and is charged only if it succeeds. Raise the timeout, or read it later with Render Job → Get.',
 		},
 	});
+	if (job.status === 'succeeded') return job;
 	if (job.status === 'failed') {
 		const error = (job.error ?? {}) as { error?: string; message?: string };
 		throw new NodeApiError(
@@ -217,7 +225,24 @@ export async function waitForRenderJob(
 			},
 		);
 	}
-	return job;
+	if (job.status === 'canceled') {
+		throw new NodeOperationError(
+			this.getNode(),
+			'The render job was canceled. No credits were charged.',
+			{
+				itemIndex,
+				description: `Render job ${jobId} was canceled before it started, so nothing was rendered.`,
+			},
+		);
+	}
+	throw new NodeOperationError(
+		this.getNode(),
+		`Render job ${jobId} has the status "${String(job.status)}", which this node doesn’t know`,
+		{
+			itemIndex,
+			description: `The node stopped waiting so it doesn’t wait forever. Read the job with Render Job → Get, or update the ${BRAND.displayName} node to its latest version.`,
+		},
+	);
 }
 
 /** A design generation job, as `GET /designs/generate/{jobId}` answers it (in `data`). */

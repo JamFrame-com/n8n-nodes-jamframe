@@ -17,7 +17,7 @@ export const renderJobOperations: INodeProperties[] = [
 			{
 				name: 'Wait',
 				value: 'wait',
-				description: 'Poll a render job until it succeeds (or fail if it fails)',
+				description: 'Poll a render job until it succeeds (or fail if it fails or is canceled)',
 				action: 'Wait for a render job',
 			},
 		],

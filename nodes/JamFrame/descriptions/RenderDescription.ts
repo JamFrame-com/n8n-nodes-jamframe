@@ -29,7 +29,7 @@ export const renderOperations: INodeProperties[] = [
 				name: 'Render Template',
 				value: 'render',
 				description:
-					'Render a template to an image, a carousel, a PDF or an MP4 video. Costs 1 credit per image or PDF page, 1 per second of video.',
+					'Render a template to an image, a carousel, a PDF or a video (MP4, WebM or GIF). Costs 1 credit per image or PDF page, 1 per second of video.',
 				action: 'Render a template',
 			},
 		],
@@ -118,14 +118,26 @@ export const renderFields: INodeProperties[] = [
 		default: 'png',
 		displayOptions: { show },
 		options: [
+			{
+				name: 'Animated GIF',
+				value: 'gif',
+				description:
+					'One looping animation without sound, each page a scene; runs as a render job. Up to 30 seconds, and the files are big.',
+			},
 			{ name: 'JPEG', value: 'jpeg', description: 'One image per page' },
 			{
 				name: 'MP4 Video',
 				value: 'mp4',
-				description: 'One video, each page a scene; runs as a render job',
+				description: 'One video with sound, each page a scene; runs as a render job',
 			},
 			{ name: 'PDF', value: 'pdf', description: 'One file with every page' },
 			{ name: 'PNG', value: 'png', description: 'One image per page' },
+			{
+				name: 'WebM Video',
+				value: 'webm',
+				description:
+					'One video with sound in smaller files for the web, each page a scene; runs as a render job. Up to 120 seconds.',
+			},
 			{ name: 'WebP', value: 'webp', description: 'One image per page' },
 		],
 	},
@@ -190,7 +202,7 @@ export const renderFields: INodeProperties[] = [
 		default: false,
 		displayOptions: { show },
 		description:
-			'Whether to queue the render and get a job ID at once (MP4 renders are always jobs). Turn on Wait for Completion to get the files in this step.',
+			'Whether to queue the render and get a job ID at once (videos are always jobs). Turn on Wait for Completion to get the files in this step.',
 	},
 	{
 		displayName: 'Wait for Completion',
@@ -199,7 +211,7 @@ export const renderFields: INodeProperties[] = [
 		default: true,
 		displayOptions: { show },
 		description:
-			'Whether to poll the render job until it finishes when the API answers with a job (a job render, or an MP4 still rendering after 90 seconds). Off: output the job ID and status.',
+			'Whether to poll the render job until it finishes when the API answers with a job (a job render, or a video still rendering after 90 seconds). Off: output the job ID and status.',
 	},
 	{
 		displayName: 'Options',
@@ -217,6 +229,42 @@ export const renderFields: INodeProperties[] = [
 				description: 'Whether to also download each file as binary data (data, data_1, …)',
 			},
 			{
+				displayName: 'File Name',
+				name: 'name',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Jane Doe certificate',
+				description:
+					'A name for the files instead of a random one, for any format: the links end in it and downloaded files keep it. It is made safe for links (Jane-Doe-certificate.pdf), with -p2, -p3… when there are several files. The output’s name field is the safe name.',
+			},
+			{
+				displayName: 'Frame Rate',
+				name: 'frameRate',
+				type: 'number',
+				default: 30,
+				typeOptions: { minValue: 1, maxValue: 30, numberPrecision: 0 },
+				description:
+					'Videos only: frames a second, 1 to 30. Without this option, 30 (GIF: 15). Fewer frames make a smaller file; the length and the credits stay the same.',
+			},
+			{
+				displayName: 'From (Seconds)',
+				name: 'from',
+				type: 'number',
+				default: 0,
+				typeOptions: { minValue: 0 },
+				description:
+					'Videos only: render only the part of the video from this second on (see To). Credits count only that part. Not with Split Pages.',
+			},
+			{
+				displayName: 'Length (Seconds)',
+				name: 'length',
+				type: 'number',
+				default: 15,
+				typeOptions: { minValue: 1, maxValue: 180 },
+				description:
+					'Videos only: how long the video lasts. The pages are stretched or shortened to fit, and the credits follow the new length. With Split Pages, each video lasts this long.',
+			},
+			{
 				displayName: 'Pages',
 				name: 'includePages',
 				type: 'string',
@@ -230,7 +278,8 @@ export const renderFields: INodeProperties[] = [
 				type: 'number',
 				default: 90,
 				typeOptions: { minValue: 1, maxValue: 100 },
-				description: 'JPEG and WebP compression quality',
+				description:
+					'Compression quality for JPEG, WebP and videos: higher is sharper and bigger. For a GIF it sets the number of colours. Not used for PNG and PDF. Without this option, each format keeps its usual quality.',
 			},
 			{
 				displayName: 'Scale',
@@ -245,11 +294,20 @@ export const renderFields: INodeProperties[] = [
 				],
 			},
 			{
+				displayName: 'Split Pages',
+				name: 'splitPages',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to make one video per page instead of one video of every page (videos only). Each page is rendered on its own, without transitions; the output lists every video, and durations gives each one’s length. Not with From, To or Subtitles File.',
+			},
+			{
 				displayName: 'Subtitles File',
 				name: 'subtitles',
 				type: 'options',
 				default: 'srt',
-				description: 'MP4 only: also store the subtitles next to the video and return its URL',
+				description:
+					'MP4 and WebM only: also store the subtitles as a file next to the video and return its URL. Not with Split Pages.',
 				options: [
 					{ name: 'SRT', value: 'srt' },
 					{ name: 'WebVTT', value: 'vtt' },
@@ -264,13 +322,22 @@ export const renderFields: INodeProperties[] = [
 				description: 'How long Wait for Completion polls before giving up (the job keeps running)',
 			},
 			{
+				displayName: 'To (Seconds)',
+				name: 'to',
+				type: 'number',
+				default: 10,
+				typeOptions: { minValue: 0 },
+				description:
+					'Videos only: end the part at this second of the video (see From). Must be after From. Without this option, the part goes to the end. Not with Split Pages.',
+			},
+			{
 				displayName: 'Webhook URL',
 				name: 'webhookUrl',
 				type: 'string',
 				default: '',
 				placeholder: 'https://example.com/render-done',
 				description:
-					'Jobs only (Run as Job, or MP4): the API POSTs { event, job } here when the job ends. Public HTTPS address.',
+					'Jobs only (Run as Job, or a video): the API POSTs { event, job } here when the job ends. Public HTTPS address.',
 			},
 		],
 	},

@@ -9,6 +9,7 @@ import { jsonParse, NodeOperationError } from 'n8n-workflow';
 import {
 	buildModifications,
 	fileNameFromUrl,
+	isVideoFormat,
 	mimeTypeFor,
 	parseList,
 	parsePages,
@@ -156,19 +157,46 @@ async function renderTemplate(this: IExecuteFunctions, i: number): Promise<Outpu
 	const waitForCompletion = this.getNodeParameter('waitForCompletion', i, true) as boolean;
 	const options = this.getNodeParameter('options', i, {}) as {
 		download?: boolean;
+		frameRate?: number;
+		from?: number;
 		includePages?: string;
+		length?: number;
+		name?: string;
 		quality?: number;
 		scale?: number;
+		splitPages?: boolean;
 		subtitles?: string;
 		timeout?: number;
+		to?: number;
 		webhookUrl?: string;
 	};
-	const isJob = runAsJob || format === 'mp4';
+	const isVideo = isVideoFormat(format);
+	const isJob = runAsJob || isVideo;
 
 	const response: IDataObject = { type: 'url', format };
 	if (options.scale !== undefined) response.scale = options.scale;
-	if (options.quality !== undefined && (format === 'jpeg' || format === 'webp'))
+	if (options.quality !== undefined && (format === 'jpeg' || format === 'webp' || isVideo))
 		response.quality = options.quality;
+	const name = options.name?.trim();
+	if (name) response.name = name;
+	const videoOptions: Array<[string, string, unknown]> = [
+		['frameRate', 'Frame Rate', options.frameRate],
+		['length', 'Length', options.length],
+		['from', 'From', options.from],
+		['to', 'To', options.to],
+		['splitPages', 'Split Pages', options.splitPages ? true : undefined],
+	];
+	for (const [key, label, value] of videoOptions) {
+		if (value === undefined) continue;
+		if (!isVideo) {
+			throw new NodeOperationError(
+				this.getNode(),
+				`${label} needs a video format: MP4, WebM or GIF`,
+				{ itemIndex: i },
+			);
+		}
+		response[key] = value;
+	}
 	const pages = pagesParam(this, options.includePages, i);
 	if (pages) response.includePages = pages;
 	if (resizeMode === 'size') {
@@ -188,15 +216,15 @@ async function renderTemplate(this: IExecuteFunctions, i: number): Promise<Outpu
 		if (isJob) {
 			throw new NodeOperationError(
 				this.getNode(),
-				'Several sizes can’t be rendered as a job or as an MP4: render one size per call instead',
+				'Several sizes can’t be rendered as a job or as a video: render one size per call instead',
 				{ itemIndex: i },
 			);
 		}
 		response.sizes = sizes;
 	}
 	if (options.subtitles) {
-		if (format !== 'mp4') {
-			throw new NodeOperationError(this.getNode(), 'Subtitles File needs the MP4 format', {
+		if (format !== 'mp4' && format !== 'webm') {
+			throw new NodeOperationError(this.getNode(), 'Subtitles File needs the MP4 or WebM format', {
 				itemIndex: i,
 			});
 		}
@@ -213,7 +241,7 @@ async function renderTemplate(this: IExecuteFunctions, i: number): Promise<Outpu
 		if (!isJob) {
 			throw new NodeOperationError(
 				this.getNode(),
-				'Webhook URL only works for jobs: turn on Run as Job, or render an MP4',
+				'Webhook URL only works for jobs: turn on Run as Job, or render a video',
 				{ itemIndex: i },
 			);
 		}

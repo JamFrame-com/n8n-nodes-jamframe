@@ -196,8 +196,139 @@ test('several sizes go in response.sizes, and are refused for jobs', async () =>
 	const refused = fakeContext({
 		params: { resource: 'render', operation: 'render', templateId: { mode: 'id', value: 't' }, format: 'mp4', resizeMode: 'sizes', sizes: ['story'] },
 	});
-	await assert.rejects(run(refused), /can’t be rendered as a job or as an MP4/);
+	await assert.rejects(run(refused), /can’t be rendered as a job or as a video/);
 	assert.equal(refused.calls.length, 0);
+});
+
+test('WebM and GIF are videos: they take the video options, the file name and quality', async () => {
+	const webm = fakeContext({
+		params: {
+			resource: 'render',
+			operation: 'render',
+			templateId: { mode: 'id', value: 'tpl_v' },
+			format: 'webm',
+			resizeMode: 'none',
+			runAsJob: false,
+			waitForCompletion: true,
+			options: { frameRate: 24, length: 30, from: 2, to: 15, quality: 70, name: ' Spring promo ', subtitles: 'srt', splitPages: false },
+		},
+		replies: [
+			{
+				statusCode: 200,
+				body: {
+					data: { content: 'https://cdn/r/Spring-promo.webm', urls: ['https://cdn/r/Spring-promo.webm'], format: 'webm', duration: 13, credits: 13, name: 'Spring-promo', subtitles: 'https://cdn/r/Spring-promo.srt', renderId: 'r3' },
+				},
+			},
+		],
+	});
+	const [[out]] = await run(webm);
+	assert.deepEqual(webm.calls[0].body, {
+		templateId: 'tpl_v',
+		modifications: {},
+		response: { type: 'url', format: 'webm', quality: 70, name: 'Spring promo', frameRate: 24, length: 30, from: 2, to: 15, subtitles: 'srt' },
+	});
+	assert.equal(out.json.url, 'https://cdn/r/Spring-promo.webm');
+	assert.equal(out.json.name, 'Spring-promo');
+
+	const gif = fakeContext({
+		params: {
+			resource: 'render',
+			operation: 'render',
+			templateId: { mode: 'id', value: 'tpl_v' },
+			format: 'gif',
+			runAsJob: true,
+			waitForCompletion: true,
+			options: { splitPages: true, length: 3, download: true, webhookUrl: 'https://hooks.example.com/done' },
+		},
+		replies: [
+			{ statusCode: 202, body: { data: { jobId: 'job_g', status: 'queued' } } },
+			{
+				statusCode: 200,
+				body: {
+					job: {
+						id: 'job_g',
+						status: 'succeeded',
+						progress: 1,
+						result: { content: ['https://cdn/r/a-p1.gif', 'https://cdn/r/a-p2.gif'], format: 'gif', duration: 6, durations: [3, 3], credits: 6, renderId: 'r4' },
+						error: null,
+					},
+				},
+			},
+		],
+	});
+	const [[clip]] = await run(gif);
+	assert.deepEqual(gif.calls[0].body.response, { type: 'url', format: 'gif', length: 3, splitPages: true });
+	assert.equal(gif.calls[0].body.async, true);
+	assert.deepEqual(clip.json.urls, ['https://cdn/r/a-p1.gif', 'https://cdn/r/a-p2.gif']);
+	assert.deepEqual(clip.json.durations, [3, 3]);
+	assert.equal(clip.binary.data.fileName, 'a-p1.gif');
+	assert.equal(clip.binary.data.mimeType, 'image/gif');
+	assert.equal(clip.binary.data_1.fileName, 'a-p2.gif');
+});
+
+test('video options need a video format; quality is left out for PNG; subtitles need MP4 or WebM', async () => {
+	const png = (options) =>
+		fakeContext({
+			params: { resource: 'render', operation: 'render', templateId: { mode: 'id', value: 't' }, format: 'png', options },
+			replies: [{ statusCode: 200, body: { data: { content: 'https://cdn/r/Card.png', format: 'png', name: 'Card' } } }],
+		});
+	for (const [option, label] of [
+		[{ frameRate: 24 }, 'Frame Rate'],
+		[{ length: 10 }, 'Length'],
+		[{ from: 0 }, 'From'],
+		[{ to: 5 }, 'To'],
+		[{ splitPages: true }, 'Split Pages'],
+	]) {
+		const refused = png(option);
+		await assert.rejects(run(refused), new RegExp(`${label} needs a video format`));
+		assert.equal(refused.calls.length, 0);
+	}
+	const ok = png({ quality: 80, name: 'Card', splitPages: false });
+	const [[out]] = await run(ok);
+	assert.deepEqual(ok.calls[0].body.response, { type: 'url', format: 'png', name: 'Card' });
+	assert.equal(out.json.name, 'Card');
+
+	const gifSubtitles = fakeContext({
+		params: { resource: 'render', operation: 'render', templateId: { mode: 'id', value: 't' }, format: 'gif', options: { subtitles: 'srt' } },
+	});
+	await assert.rejects(run(gifSubtitles), /Subtitles File needs the MP4 or WebM format/);
+	assert.equal(gifSubtitles.calls.length, 0);
+});
+
+test('waiting for a render job: only queued and running keep it waiting', async () => {
+	const job = (status, extra = {}) => ({ statusCode: 200, body: { job: { id: 'job_w', status, progress: 0, result: null, error: null, ...extra } } });
+	const waitFor = (...replies) =>
+		fakeContext({ params: { resource: 'renderJob', operation: 'wait', jobId: ' job_w ', timeout: 60 }, replies });
+
+	const canceled = waitFor(job('running'), job('canceled'));
+	await assert.rejects(run(canceled), (error) => {
+		assert.equal(error.constructor.name, 'NodeOperationError');
+		assert.equal(error.message, 'The render job was canceled. No credits were charged.');
+		return true;
+	});
+	assert.equal(canceled.calls.length, 2);
+	assert.equal(canceled.calls[1].url, 'https://app.test/v1/render-jobs/job_w');
+
+	const unknown = waitFor(job('paused'));
+	await assert.rejects(run(unknown), (error) => {
+		assert.equal(error.constructor.name, 'NodeOperationError');
+		assert.match(error.message, /status "paused"/);
+		return true;
+	});
+	assert.equal(unknown.calls.length, 1, 'stops at once on a status it doesn’t know');
+
+	const failed = waitFor(job('failed', { error: { error: 'VALIDATION_ERROR', message: 'Video failed to load' } }));
+	await assert.rejects(run(failed), (error) => {
+		assert.equal(error.constructor.name, 'NodeApiError');
+		assert.equal(error.message, 'Video failed to load');
+		assert.match(error.description, /VALIDATION_ERROR.*No credits were charged/);
+		return true;
+	});
+
+	const succeeded = waitFor(job('succeeded', { result: { content: 'https://cdn/v.mp4', format: 'mp4' } }));
+	const [[out]] = await run(succeeded);
+	assert.equal(out.json.status, 'succeeded');
+	assert.equal(out.json.url, 'https://cdn/v.mp4');
 });
 
 test('API errors become NodeApiError with the envelope message; continueOnFail turns them into items', async () => {
