@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.6 (unreleased)
+## 0.1.6 (2 Dec 2026)
 
 - **Template Parameters**: a template's table shows as a field named with its columns. Map a list of objects keyed by those columns (an expression such as `{{ $json.line_items }}`), or type the rows as text, one per line with cells split by `|`.
 
