@@ -96,11 +96,11 @@ export function buildModifications(
 	return modifications;
 }
 
-/** Strings, numbers, booleans and cue arrays go as they are; other objects as JSON text. */
+/** Strings, numbers, booleans and lists (`subtitles` cues, a table's rows) go as they are; other objects as JSON text. */
 function toModificationValue(value: unknown): unknown {
 	if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
 		return value;
-	if (Array.isArray(value)) return value; // `subtitles` cues
+	if (Array.isArray(value)) return value; // `subtitles` cues, a table's rows
 	return JSON.stringify(value);
 }
 

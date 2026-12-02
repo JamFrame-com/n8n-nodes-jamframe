@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 (unreleased)
+
+- **Template Parameters**: a template's table shows as a field named with its columns. Map a list of objects keyed by those columns (an expression such as `{{ $json.line_items }}`), or type the rows as text, one per line with cells split by `|`.
+
 ## 0.1.5 (1 Dec 2026)
 
 - **Render Template** makes WebM videos and animated GIFs as well as MP4. WebM has sound and smaller files for the web (up to 120 seconds); a GIF loops, has no sound and can be up to 30 seconds long.

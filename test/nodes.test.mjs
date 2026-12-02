@@ -458,6 +458,7 @@ test('the parameter mapper and size list come from GET /designs/{id}', async () 
 			parameters: [
 				{ key: 'title', type: 'text', pages: [1, 2, 3], example: 'Five ways' },
 				{ key: 'photo', type: 'image', pages: [1], example: 'https://x/p.jpg' },
+				{ key: 'items', type: 'table', pages: [1], example: 'Rye | 2', columns: [{ key: 'description', title: 'Item' }, { key: 'qty', title: 'Qty' }], rows: [] },
 			],
 			sizes: [{ id: 'story', name: 'Story', width: 1080, height: 1920 }],
 		},
@@ -467,6 +468,7 @@ test('the parameter mapper and size list come from GET /designs/{id}', async () 
 	assert.deepEqual(mapped.fields.map((f) => [f.id, f.displayName, f.required, f.type]), [
 		['title', 'title (text, pages 1, 2, 3)', false, 'string'],
 		['photo', 'photo (image URL, page 1)', false, 'string'],
+		['items', 'items (table rows: a list of objects with description, qty, or text rows, page 1)', false, 'string'],
 	]);
 	const sizes = await node.methods.listSearch.searchSizes.call(context);
 	assert.equal(sizes.results[0].value, 'story');

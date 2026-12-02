@@ -74,6 +74,15 @@ test('buildModifications: automatic mapping reads the input item by parameter ke
 	});
 });
 
+test('buildModifications: a table takes a list of row objects as it is, or its rows as text', () => {
+	const items = [{ description: 'Rye', qty: 2 }, { _row: 'group', description: 'Drinks' }];
+	assert.deepEqual(h.buildModifications({ mappingMode: 'defineBelow', value: { items } }, {}, undefined), { items });
+	assert.deepEqual(h.buildModifications({ mappingMode: 'autoMapInputData', value: null, schema: [{ id: 'items' }] }, { items }, undefined), { items });
+	assert.deepEqual(h.buildModifications({ mappingMode: 'defineBelow', value: { items: 'Rye | 2\n# Drinks' } }, {}, undefined), {
+		items: 'Rye | 2\n# Drinks',
+	});
+});
+
 test('toFileList and shapeRenderResult flatten every content shape', () => {
 	assert.deepEqual(h.toFileList('https://x/a.png'), ['https://x/a.png']);
 	assert.deepEqual(h.toFileList(['https://x/1.jpg', 'https://x/2.jpg']), ['https://x/1.jpg', 'https://x/2.jpg']);

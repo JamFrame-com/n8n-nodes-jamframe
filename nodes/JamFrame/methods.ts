@@ -30,7 +30,7 @@ interface DesignSummary {
 
 interface DesignDetail extends DesignSummary {
 	pages: number;
-	parameters: Array<{ key: string; type: string; pages: number[]; example: string }>;
+	parameters: Array<{ key: string; type: string; pages: number[]; example: string; columns?: Array<{ key: string }> }>;
 	sizes: Array<{ id: string; name: string; width: number; height: number }>;
 }
 
@@ -178,6 +178,7 @@ const TYPE_LABEL: Record<string, string> = {
 	shape: 'colour',
 	subtitles: 'SRT/WebVTT text or URL',
 	variable: 'placeholder',
+	table: 'table rows',
 };
 
 export const resourceMapping = {
@@ -190,9 +191,13 @@ export const resourceMapping = {
 			const pages = parameter.pages.length
 				? `, page${parameter.pages.length > 1 ? 's' : ''} ${parameter.pages.join(', ')}`
 				: '';
+			// A table takes a list of row objects keyed by column, or text: one row per line, cells split by |.
+			const columns = parameter.columns?.length
+				? `: a list of objects with ${parameter.columns.map((c) => c.key).join(', ')}, or text rows`
+				: '';
 			return {
 				id: parameter.key,
-				displayName: `${parameter.key} (${TYPE_LABEL[parameter.type] ?? parameter.type}${pages})`,
+				displayName: `${parameter.key} (${TYPE_LABEL[parameter.type] ?? parameter.type}${columns}${pages})`,
 				required: false,
 				defaultMatch: false,
 				canBeUsedToMatch: false,
