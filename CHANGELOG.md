@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 (4 Dec 2026)
+
+- **Template Parameters**: a video template's voiceover script shows as a field named "voiceover (voiceover script)". The script already says each render's values (its `{{placeholders}}`), so leave the field empty to keep it; fill it to send new words for this render, a paragraph per page. Add `voiceover.voice` or `voiceover.speed` under **Additional Modifications** to change the voice.
+
 ## 0.1.6 (2 Dec 2026)
 
 - **Template Parameters**: a template's table shows as a field named with its columns. Map a list of objects keyed by those columns (an expression such as `{{ $json.line_items }}`), or type the rows as text, one per line with cells split by `|`.

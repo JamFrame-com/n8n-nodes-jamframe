@@ -62,12 +62,14 @@ video, only when the render succeeds.
   templates render like your own and are charged to your workspace.
 - **Template Parameters**: one field per parameter of the chosen template,
   loaded from `GET /v1/designs/{id}` (text, image/video/audio URLs, QR
-  values, shape colours, `{{placeholders}}`, subtitles, table rows). Empty
-  fields keep the template's own content. Switch the mapper to **Map
+  values, shape colours, `{{placeholders}}`, subtitles, table rows, a
+  video's voiceover script). Empty fields keep the template's own content. Switch the mapper to **Map
   Automatically** to take values from input fields with the same names. A
   table takes a list of objects keyed by its columns (an expression such as
   `{{ $json.line_items }}`), or text: one row per line, cells split by `|`.
-  Its field's name lists the columns.
+  Its field's name lists the columns. A video's voiceover script already
+  says each render's values; its field sends new words instead, a paragraph
+  per page.
 - **Additional Modifications**: any other key, sent as it is and winning over
   the fields above: `page2@title` (one page of a carousel), `title.color`,
   `title.fontSize`, `badge.hidden`, `audio.volume`, `subtitles.style.position`…

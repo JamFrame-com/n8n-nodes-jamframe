@@ -179,6 +179,7 @@ const TYPE_LABEL: Record<string, string> = {
 	subtitles: 'SRT/WebVTT text or URL',
 	variable: 'placeholder',
 	table: 'table rows',
+	voiceover: 'voiceover script',
 };
 
 export const resourceMapping = {
