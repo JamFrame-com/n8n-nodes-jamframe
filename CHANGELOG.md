@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8 (27 Dec 2026)
+
+- **Social Post → Create**: **Captions per Platform** also takes Bluesky, Buffer, Pinterest and Threads.
+- **Social Analytics Report**: the **Platforms** filter also takes Bluesky, Pinterest and Threads. Buffer isn't in this list because it gives JamFrame no post numbers.
+
 ## 0.1.7 (4 Dec 2026)
 
 - **Template Parameters**: a video template's voiceover script shows as a field named "voiceover (voiceover script)". The script already says each render's values (its `{{placeholders}}`), so leave the field empty to keep it; fill it to send new words for this render, a paragraph per page. Add `voiceover.voice` or `voiceover.speed` under **Additional Modifications** to change the voice.
