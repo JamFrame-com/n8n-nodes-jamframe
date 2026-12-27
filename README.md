@@ -107,8 +107,9 @@ Output: the API's render result (`content`, `format`, `pages`, `credits`,
 `renderId`, `responseTime`; for videos `duration`, `durations` with Split
 Pages, and `subtitles`; `name` with File Name) plus `url` (the first file),
 `urls` (every file; with several sizes, every size's files in order),
-`warnings` (e.g. modification keys that matched nothing) and `jobId` when it
-ran as a job.
+`warnings` (e.g. modification keys that matched nothing, or a text too long
+for its box, with about how many characters fit) and `jobId` when it ran as a
+job.
 
 ### Render → Get / Get Many
 

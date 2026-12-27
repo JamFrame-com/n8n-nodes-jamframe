@@ -4,6 +4,7 @@
 
 - **Social Post → Create**: **Captions per Platform** also takes Bluesky, Buffer, Pinterest and Threads.
 - **Social Analytics Report**: the **Platforms** filter also takes Bluesky, Pinterest and Threads. Buffer isn't in this list because it gives JamFrame no post numbers.
+- The README says a render's `warnings` also list a text that is too long for its box, with about how many characters fit.
 
 ## 0.1.7 (4 Dec 2026)
 
