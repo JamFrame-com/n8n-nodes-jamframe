@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Template → Get Many**: new **Filters → Folder** lists only the templates in one folder of the app's Templates page, by its name or ID. Each template's `folder` says which one it is in.
+
 ## 0.1.8 (27 Dec 2026)
 
 - **Social Post → Create**: **Captions per Platform** also takes Bluesky, Buffer, Pinterest and Threads.

@@ -356,11 +356,16 @@ async function getDesign(this: IExecuteFunctions, i: number): Promise<Output> {
 
 async function getManyDesigns(this: IExecuteFunctions, i: number): Promise<Output> {
 	const source = this.getNodeParameter('source', i, 'workspace') as string;
+	const filters = this.getNodeParameter('filters', i, {}) as { folder?: string };
+	const qs: IDataObject = { source };
+	// A name of digits only arrives as a number from an expression.
+	const folder = String(filters.folder ?? '').trim();
+	if (folder) qs.folder = folder;
 	const designs = await apiRequestAllItems.call(
 		this,
 		'/designs',
 		'designs',
-		{ source },
+		qs,
 		limitParam(this, i),
 		i,
 	);

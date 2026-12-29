@@ -70,6 +70,27 @@ export const designFields: INodeProperties[] = [
 		description: 'Max number of results to return',
 		displayOptions: { show: { resource: ['design'], operation: ['getAll'], returnAll: [false] } },
 	},
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: {
+			show: { resource: ['design'], operation: ['getAll'], source: ['workspace'] },
+		},
+		options: [
+			{
+				displayName: 'Folder',
+				name: 'folder',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Sunny Bakery',
+				description:
+					'Only templates in this folder of the app’s Templates page: its name (capitals don’t matter) or its ID. Empty: every template.',
+			},
+		],
+	},
 
 	// ----- generate -----
 	{

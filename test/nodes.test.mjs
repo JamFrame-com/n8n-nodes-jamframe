@@ -427,6 +427,28 @@ test('Retry a social post sends the one target', async () => {
 	assert.deepEqual(context.calls[0].body, { targetId: 'tgt_9' });
 });
 
+test('Get Many templates sends the folder filter with every page, and no blank one', async () => {
+	const folder = { id: 'fld_1', name: 'Sunny Bakery' };
+	const params = { resource: 'design', operation: 'getAll', source: 'workspace', returnAll: true };
+	const context = fakeContext({
+		params: { ...params, filters: { folder: ' Sunny Bakery ' } },
+		replies: [
+			{ statusCode: 200, body: { designs: [{ id: 'a', folder }], pagination: { nextCursor: 'a', hasMore: true } } },
+			{ statusCode: 200, body: { designs: [{ id: 'b', folder }], pagination: { nextCursor: null, hasMore: false } } },
+		],
+	});
+	const [out] = await run(context);
+	assert.deepEqual(out.map((o) => [o.json.id, o.json.folder.name]), [['a', 'Sunny Bakery'], ['b', 'Sunny Bakery']]);
+	assert.deepEqual(context.calls.map((c) => c.qs.folder), ['Sunny Bakery', 'Sunny Bakery']);
+
+	const empty = { statusCode: 200, body: { designs: [], pagination: { nextCursor: null, hasMore: false } } };
+	for (const [value, sent] of [[2027, '2027'], ['  ', undefined], [undefined, undefined], [null, undefined]]) {
+		const one = fakeContext({ params: { ...params, filters: { folder: value } }, replies: [empty] });
+		await run(one);
+		assert.equal(one.calls[0].qs.folder, sent);
+	}
+});
+
 test('the template picker lists the workspace, then the library, filtered by name', async () => {
 	const context = fakeContext({
 		replies: [

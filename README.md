@@ -137,7 +137,11 @@ with an error that names it, so a new status can't keep the node waiting.
 
 `GET /v1/designs/{id}` (pages, parameters and saved sizes) and
 `GET /v1/designs` with **Source** = Workspace or Template Library
-(`?source=library`), with Return All / Limit.
+(`?source=library`), with Return All / Limit. For your own templates,
+**Filters → Folder** keeps those in one folder of the app's Templates page, by
+its name (capitals don't matter) or ID; a folder that doesn't exist stops with
+an error that names your folders. Each template's `folder` is `{ id, name }`,
+or `null` when it isn't in one.
 
 ### Template → Generate with AI
 
